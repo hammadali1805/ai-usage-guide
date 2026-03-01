@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The AI-Powered Developer's Playbook</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a24;
+    --border: #2a2a3a;
+    --accent: #7c6aff;
+    --accent2: #ff6a9b;
+    --accent3: #6affd4;
+    --text: #e8e8f0;
+    --muted: #7070a0;
+    --code-bg: #0d0d18;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    line-height: 1.7;
+    overflow-x: hidden;
+  }
+
+  /* Noise texture overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.4;
+  }
+
+  /* Glow blobs */
+  .blob {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(120px);
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.12;
+  }
+  .blob-1 { width: 600px; height: 600px; background: var(--accent); top: -200px; right: -100px; }
+  .blob-2 { width: 400px; height: 400px; background: var(--accent2); bottom: 200px; left: -100px; }
+  .blob-3 { width: 300px; height: 300px; background: var(--accent3); top: 60%; right: 10%; }
+
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 0 2rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ── HEADER ── */
+  header {
+    padding: 6rem 0 4rem;
+    text-align: center;
+    position: relative;
+  }
+
+  .tag {
+    display: inline-block;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent3);
+    border: 1px solid rgba(106,255,212,0.25);
+    padding: 0.3rem 0.9rem;
+    border-radius: 2px;
+    margin-bottom: 1.5rem;
+  }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2.8rem, 7vw, 5.5rem);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    margin-bottom: 1.5rem;
+  }
+
+  h1 span.grad {
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 50%, var(--accent3) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .subtitle {
+    font-size: 1.15rem;
+    color: var(--muted);
+    max-width: 540px;
+    margin: 0 auto 3rem;
+    font-weight: 300;
+  }
+
+  .header-meta {
+    display: flex;
+    justify-content: center;
+    gap: 2.5rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+  }
+
+  .header-meta span { display: flex; align-items: center; gap: 0.4rem; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent3); display: inline-block; }
+
+  /* ── DIVIDER ── */
+  .divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border), transparent);
+    margin: 3rem 0;
+  }
+
+  /* ── TOC ── */
+  .toc {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 2rem 2.5rem;
+    margin: 3rem 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .toc::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px; height: 100%;
+    background: linear-gradient(180deg, var(--accent), var(--accent2));
+  }
+
+  .toc h3 {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 1.2rem;
+  }
+
+  .toc ol {
+    list-style: none;
+    counter-reset: toc;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem 2rem;
+  }
+
+  @media(max-width: 600px) { .toc ol { grid-template-columns: 1fr; } }
+
+  .toc li {
+    counter-increment: toc;
+    display: flex;
+    align-items: baseline;
+    gap: 0.7rem;
+    font-size: 0.9rem;
+  }
+
+  .toc li::before {
+    content: counter(toc, decimal-leading-zero);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .toc a {
+    color: var(--text);
+    text-decoration: none;
+    opacity: 0.8;
+    transition: opacity 0.2s, color 0.2s;
+  }
+  .toc a:hover { opacity: 1; color: var(--accent3); }
+
+  /* ── SECTION ── */
+  .section {
+    margin: 5rem 0;
+    opacity: 0;
+    transform: translateY(24px);
+    animation: fadeUp 0.6s ease forwards;
+  }
+
+  @keyframes fadeUp {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .section:nth-child(1) { animation-delay: 0.1s; }
+  .section:nth-child(2) { animation-delay: 0.2s; }
+  .section:nth-child(3) { animation-delay: 0.3s; }
+
+  .section-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+  }
+
+  .section-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--accent);
+    padding-top: 0.5rem;
+    flex-shrink: 0;
+    letter-spacing: 0.05em;
+  }
+
+  .section-title-wrap h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(1.5rem, 3.5vw, 2.1rem);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    margin-bottom: 0.35rem;
+  }
+
+  .section-title-wrap .level {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    padding: 0.2rem 0.6rem;
+    border-radius: 3px;
+  }
+
+  .level-beginner { color: var(--accent3); background: rgba(106,255,212,0.08); border: 1px solid rgba(106,255,212,0.2); }
+  .level-intermediate { color: #ffb86a; background: rgba(255,184,106,0.08); border: 1px solid rgba(255,184,106,0.2); }
+  .level-pro { color: var(--accent2); background: rgba(255,106,155,0.08); border: 1px solid rgba(255,106,155,0.2); }
+
+  .section-body {
+    padding-left: 3.5rem;
+  }
+
+  @media(max-width: 600px) { .section-body { padding-left: 0; } }
+
+  .section-body p {
+    color: rgba(232,232,240,0.82);
+    margin-bottom: 1.2rem;
+    font-size: 1rem;
+  }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.5rem 1.8rem;
+    margin: 1.5rem 0;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+
+  .card:hover {
+    border-color: rgba(124,106,255,0.4);
+    transform: translateY(-2px);
+  }
+
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 1rem;
+    margin-bottom: 0.6rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .card-icon {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.9rem;
+    flex-shrink: 0;
+  }
+
+  .icon-purple { background: rgba(124,106,255,0.15); }
+  .icon-pink { background: rgba(255,106,155,0.15); }
+  .icon-green { background: rgba(106,255,212,0.15); }
+  .icon-orange { background: rgba(255,184,106,0.15); }
+
+  .card p { font-size: 0.92rem; color: rgba(232,232,240,0.72); margin: 0; }
+
+  /* ── CODE BLOCKS ── */
+  .code-block {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin: 1.5rem 0;
+    overflow: hidden;
+  }
+
+  .code-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.7rem 1.2rem;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+  }
+
+  .code-lang {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+  }
+
+  .code-dots { display: flex; gap: 6px; }
+  .code-dots span {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--border);
+  }
+  .code-dots span:nth-child(1) { background: #ff5f57; }
+  .code-dots span:nth-child(2) { background: #febc2e; }
+  .code-dots span:nth-child(3) { background: #28c840; }
+
+  pre {
+    padding: 1.4rem 1.6rem;
+    overflow-x: auto;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+    line-height: 1.7;
+    color: rgba(232,232,240,0.85);
+  }
+
+  .kw { color: var(--accent); }
+  .str { color: var(--accent3); }
+  .cmt { color: var(--muted); font-style: italic; }
+  .fn { color: var(--accent2); }
+
+  /* ── TIPS ── */
+  .tip {
+    border-left: 3px solid var(--accent3);
+    background: rgba(106,255,212,0.04);
+    border-radius: 0 8px 8px 0;
+    padding: 1rem 1.4rem;
+    margin: 1.5rem 0;
+    font-size: 0.92rem;
+    color: rgba(232,232,240,0.8);
+  }
+
+  .tip strong { color: var(--accent3); }
+
+  .warning {
+    border-left: 3px solid #ffb86a;
+    background: rgba(255,184,106,0.04);
+    border-radius: 0 8px 8px 0;
+    padding: 1rem 1.4rem;
+    margin: 1.5rem 0;
+    font-size: 0.92rem;
+    color: rgba(232,232,240,0.8);
+  }
+
+  .warning strong { color: #ffb86a; }
+
+  /* ── GRID ── */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+
+  @media(max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  /* ── LINKS ── */
+  .resource-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--accent);
+    text-decoration: none;
+    border: 1px solid rgba(124,106,255,0.3);
+    padding: 0.35rem 0.85rem;
+    border-radius: 4px;
+    transition: background 0.2s, border-color 0.2s;
+    margin: 0.3rem 0.3rem 0.3rem 0;
+    letter-spacing: 0.03em;
+  }
+
+  .resource-link:hover {
+    background: rgba(124,106,255,0.1);
+    border-color: var(--accent);
+  }
+
+  .resource-link.green { color: var(--accent3); border-color: rgba(106,255,212,0.3); }
+  .resource-link.green:hover { background: rgba(106,255,212,0.08); border-color: var(--accent3); }
+
+  .resource-link.pink { color: var(--accent2); border-color: rgba(255,106,155,0.3); }
+  .resource-link.pink:hover { background: rgba(255,106,155,0.08); border-color: var(--accent2); }
+
+  /* ── STEPS ── */
+  .steps { counter-reset: step; }
+  .step {
+    counter-increment: step;
+    display: flex;
+    gap: 1.2rem;
+    margin: 1.2rem 0;
+    align-items: flex-start;
+  }
+
+  .step-num {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    font-weight: 500;
+    flex-shrink: 0;
+  }
+
+  .step-content { font-size: 0.95rem; color: rgba(232,232,240,0.82); padding-top: 0.3rem; }
+  .step-content strong { color: var(--text); }
+
+  /* ── COMPARISON TABLE ── */
+  .compare-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.5rem 0;
+    font-size: 0.88rem;
+  }
+
+  .compare-table th {
+    background: var(--surface2);
+    padding: 0.8rem 1.2rem;
+    text-align: left;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+
+  .compare-table td {
+    padding: 0.8rem 1.2rem;
+    border: 1px solid var(--border);
+    color: rgba(232,232,240,0.78);
+    vertical-align: top;
+  }
+
+  .compare-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .check { color: var(--accent3); font-weight: 600; }
+  .cross { color: var(--accent2); }
+
+  /* ── HIGHLIGHT BOX ── */
+  .highlight-box {
+    background: linear-gradient(135deg, rgba(124,106,255,0.08), rgba(255,106,155,0.05));
+    border: 1px solid rgba(124,106,255,0.25);
+    border-radius: 12px;
+    padding: 2rem 2.5rem;
+    margin: 2rem 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .highlight-box::after {
+    content: '';
+    position: absolute;
+    top: -50%; right: -20%;
+    width: 300px; height: 300px;
+    background: var(--accent);
+    border-radius: 50%;
+    filter: blur(100px);
+    opacity: 0.05;
+  }
+
+  .highlight-box h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+    color: var(--text);
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    text-align: center;
+    padding: 5rem 0 4rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+    border-top: 1px solid var(--border);
+    margin-top: 5rem;
+  }
+
+  footer .logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.3rem;
+    font-weight: 800;
+    margin-bottom: 0.8rem;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* ── BADGE ── */
+  .badge {
+    display: inline-block;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.05em;
+    padding: 0.2rem 0.55rem;
+    border-radius: 3px;
+    vertical-align: middle;
+    margin-left: 0.4rem;
+  }
+  .badge-new { background: rgba(106,255,212,0.12); color: var(--accent3); border: 1px solid rgba(106,255,212,0.25); }
+  .badge-hot { background: rgba(255,106,155,0.12); color: var(--accent2); border: 1px solid rgba(255,106,155,0.25); }
+</style>
+</head>
+<body>
+
+<div class="blob blob-1"></div>
+<div class="blob blob-2"></div>
+<div class="blob blob-3"></div>
+
+<div class="container">
+
+  <!-- HEADER -->
+  <header>
+    <div class="tag">✦ The Developer's Field Guide</div>
+    <h1>The <span class="grad">AI-Powered</span><br>Developer Playbook</h1>
+    <p class="subtitle">A practical guide for beginners ready to stop guessing and start building like a senior developer — using AI as their co-pilot.</p>
+    <div class="header-meta">
+      <span><span class="dot"></span> Beginner Friendly</span>
+      <span><span class="dot"></span> 10 Core Principles</span>
+      <span><span class="dot"></span> With Resources</span>
+    </div>
+  </header>
+
+  <!-- INTRO -->
+  <div class="highlight-box">
+    <h3>🎯 Why This Guide Exists</h3>
+    <p style="color: rgba(232,232,240,0.82); margin: 0;">AI coding tools are powerful, but most beginners use them like a magic box — paste a problem, get code, repeat. This guide shows you a <em>system</em>: how to think, prompt, structure, and iterate like a professional. Master these habits and you'll ship 5x faster without shipping more bugs.</p>
+  </div>
+
+  <!-- TOC -->
+  <div class="toc">
+    <h3>// Contents</h3>
+    <ol>
+      <li><a href="#s1">Write Prompts with Claude Code</a></li>
+      <li><a href="#s2">Break Problems Into Small Tasks</a></li>
+      <li><a href="#s3">New Chat, New Task</a></li>
+      <li><a href="#s4">Customise AI with Config Files</a></li>
+      <li><a href="#s5">Use Git as Your Safety Net</a></li>
+      <li><a href="#s6">Always Review AI-Written Code</a></li>
+      <li><a href="#s7">Prompt Engineering 101</a></li>
+      <li><a href="#s8">Use Iterative Refinement</a></li>
+      <li><a href="#s9">Build a Personal AI Workflow</a></li>
+      <li><a href="#s10">AI Limitations & Red Flags</a></li>
+    </ol>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- ── SECTION 1 ── -->
+  <div class="section" id="s1">
+    <div class="section-header">
+      <div class="section-num">01 —</div>
+      <div class="section-title-wrap">
+        <h2>Write Prompts with Claude Code</h2>
+        <span class="level level-beginner">Beginner</span>
+      </div>
+    </div>
+    <div class="section-body">
+      <p>Claude Code is a command-line AI agent that lives in your terminal and understands your entire codebase — not just a single file. Instead of copy-pasting code into a chat box, you describe what you want and it executes, edits, and iterates directly in your project.</p>
+
+      <div class="code-block">
+        <div class="code-header">
+          <div class="code-dots"><span></span><span></span><span></span></div>
+          <span class="code-lang">Terminal</span>
+        </div>
+        <pre><span class="cmt"># Install Claude Code globally</span>
+<span class="kw">npm</span> install -g @anthropic-ai/claude-code
+
+<span class="cmt"># Start a session in your project folder</span>
+<span class="kw">cd</span> my-project
+<span class="kw">claude</span></pre>
+      </div>
+
+      <p>Once inside, you talk to it like a senior developer. Give it clear, specific instructions:</p>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><div class="card-icon icon-pink">✗</div> Vague Prompt</div>
+          <p>"Make a login page"</p>
+        </div>
+        <div class="card">
+          <div class="card-title"><div class="card-icon icon-green">✓</div> Good Prompt</div>
+          <p>"Create a React login form with email + password fields, validation, and a loading state on submit. Use Tailwind CSS."</p>
+        </div>
+      </div>
+
+      <div class="tip"><strong>💡 Tip:</strong> Include <em>context</em> about your stack, constraints, and desired behaviour in every prompt. Treat Claude Code like a smart new hire — it needs the same context you'd give a human teammate.</div>
+
+      <a href="https://docs.anthropic.com/en/docs/claude-code/overview" class="resource-link green" target="_blank">↗ Claude Code Docs</a>
+      <a href="https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/overview" class="resource-link" target="_blank">↗ Prompt Engineering Guide</a>
+    </div>
+  </div>
+
+  <!-- ── SECTION 2 ── -->
+  <div class="section" id="s2">
+    <div class="section-header">
+      <div class="section-num">02 —</div>
+      <div class="section-title-wrap">
+        <h2>Break Problems Into Small Tasks</h2>
+        <span class="level level-beginner">Beginner</span>
+      </div>
+    </div>
+    <div class="section-body">
+      <p>The biggest mistake beginners make: dumping a wall of requirements into a single prompt. AI models — including Claude — produce far better results when each task is small, focused, and concrete.</p>
+
+      <p>Think of it like building a house: you don't hand the architect a napkin sketch and say "build this." You plan foundations, framing, plumbing, and electrical separately.</p>
+
+      <div class="code-block">
+        <div class="code-header">
+          <div class="code-dots"><span></span><span></span><span></span></div>
+          <span class="code-lang">Task Decomposition Example</span>
+        </div>
+        <pre><span class="cmt">❌ Bad: One giant task</span>
+<span class="str">"Build me a full e-commerce site with auth, cart, payments, and admin"</span>
+
+<span class="cmt">✅ Good: Broken into steps</span>
+<span class="str">Task 1: "Set up Next.js project with Tailwind and folder structure"</span>
+<span class="str">Task 2: "Create user auth with NextAuth (email + Google)"</span>
+<span class="str">Task 3: "Build product listing page with mock data"</span>
+<span class="str">Task 4: "Add shopping cart with React context"</span>
+<span class="str">Task 5: "Integrate Stripe checkout"</span>
+<span class="str">Task 6: "Build admin dashboard for orders"</span></pre>
+      </div>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-content"><strong>Write down the full goal.</strong> Start with the big picture on paper.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-content"><strong>Identify logical chunks.</strong> Each chunk should be something you can test independently.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-content"><strong>Order by dependency.</strong> You can't build the checkout before the cart exists.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div class="step-content"><strong>One chunk = one AI task.</strong> Feed them one at a time and verify before moving on.</div>
+        </div>
+      </div>
+
+      <div class="tip"><strong>💡 Tip:</strong> Ask Claude to help you decompose! "Break down building X into small, testable development tasks" is itself a great prompt.</div>
+    </div>
+  </div>
+
+  <!-- ── SECTION 3 ── -->
+  <div class="section" id="s3">
+    <div class="section-header">
+      <div class="section-num">03 —</div>
+      <div class="section-title-wrap">
+        <h2>New Chat for New Tasks</h2>
+        <span class="level level-beginner">Beginner</span>
+      </div>
+    </div>
+    <div class="section-body">
+      <p>Every AI conversation has a <strong>context window</strong> — a limit on how much it can "remember" in one session. As conversations grow longer, earlier context gets pushed out, leading to inconsistent, confused, or hallucinated output.</p>
+
+      <table class="compare-table">
+        <thead>
+          <tr><th>Approach</th><th>Context Health</th><th>Output Quality</th><th>Confusion Risk</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>One huge chat for everything</td><td class="cross">Poor</td><td class="cross">Degrades</td><td class="cross">High</td></tr>
+          <tr><td>One chat per feature</td><td class="check">Good</td><td class="check">Consistent</td><td class="check">Low</td></tr>
+          <tr><td>One chat per task</td><td class="check">Excellent</td><td class="check">Sharp</td><td class="check">Minimal</td></tr>
+        </tbody>
+      </table>
+
+      <div class="warning"><strong>⚠️ Warning:</strong> If you notice the AI "forgetting" earlier decisions, contradicting itself, or producing worse output than earlier in the chat — it's time for a fresh session. This is the context window degrading.</div>
+
+      <p>When starting a new chat, give Claude a quick one-paragraph context summary of the project so it's immediately up to speed:</p>
+
+      <div class="code-block">
+        <div class="code-header">
+          <div class="code-dots"><span></span><span></span><span></span></div>
+          <span class="code-lang">Context Primer Template</span>
+        </div>
+        <pre><span class="str">"I'm building a Next.js 14 SaaS app with Supabase for auth/db
+and Tailwind for styling. The app is a project management tool.
+I've already built: auth, dashboard layout, and project CRUD.
+
+Today's task: Add drag-and-drop task reordering using dnd-kit
+in /app/projects/[id]/page.tsx"</span></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SECTION 4 ── -->
+  <div class="section" id="s4">
+    <div class="section-header">
+      <div class="section-num">04 —</div>
+      <div class="section-title-wrap">
+        <h2>Customise AI with Config Files</h2>
+        <span class="level level-intermediate">Intermediate</span>
+      </div>
+    </div>
+    <div class="section-body">
+      <p>You can hardcode your preferences, standards, and project context into markdown files that Claude Code reads automatically. This means you don't have to re-explain your stack, coding style, or rules on every new chat.</p>
+
+      <div class="card">
+        <div class="card-title"><div class="card-icon icon-purple">📋</div> CLAUDE.md — Project Instructions</div>
+        <p>A special file in your project root that Claude Code reads at the start of every session. Use it to describe your tech stack, conventions, file structure, and what Claude should/shouldn't do.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><div class="card-icon icon-green">🧰</div> Skills Files — Reusable Templates</div>
+        <p>Markdown files (e.g., <code>skills/api-design.md</code>) that define best practices for specific tasks. Claude reads these to produce higher quality, consistent output across sessions.</p>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <div class="code-dots"><span></span><span></span><span></span></div>
+          <span class="code-lang">CLAUDE.md — Example</span>
+        </div>
+        <pre><span class="cmt"># Project: TaskFlow SaaS</span>
+
+<span class="str">## Tech Stack</span>
+- Next.js 14 (App Router)
+- TypeScript (strict mode)
+- Tailwind CSS + shadcn/ui
+- Supabase (auth + postgres)
+- Zustand for state
+
+<span class="str">## Code Conventions</span>
+- Use named exports (no default exports)
+- All components in /components/[feature]/
+- Server components by default; add 'use client' only when needed
+- API routes in /app/api/
+
+<span class="str">## What NOT to do</span>
+- Never use any, always type properly
+- Don't install new packages without asking first
+- Don't modify /lib/supabase.ts</pre>
+      </div>
+
+      <div class="tip"><strong>💡 Tip:</strong> The more specific your CLAUDE.md, the less you have to repeat yourself. Think of it as onboarding documentation for your AI teammate.</div>
+
+      <a href="https://docs.anthropic.com/en/docs/claude-code/memory" class="resource-link green" target="_blank">↗ Claude Code Memory & Instructions</a>
+      <a href="https://docs.anthropic.com/en/docs/claude-code/settings" class="resource-link" target="_blank">↗ Claude Code Settings</a>
+    </div>
+  </div>
+
+  <!-- ── SECTION 5 ── -->
+  <div class="section" id="s5">
+    <div class="section-header">
+      <div class="section-num">05 —</div>
+      <div class="section-title-wrap">
+        <h2>Use Git as Your Safety Net</h2>
+        <span class="level level-beginner">Beginner</span>
+      </div>
+    </div>
+    <div class="section-body">
+      <p>AI can make sweeping changes fast. That's great when it works, and terrifying when it doesn't. Git is your undo button, your time machine, and your history log. <strong>Commit before every significant AI operation.</strong></p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-content"><strong>Commit your working state first.</strong> Before you give Claude a big task, <code>git commit -am "before: AI refactor of auth"</code>.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-content"><strong>Review AI changes before committing.</strong> Run <code>git diff</code> to see exactly what changed. Never blindly commit AI output.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-content"><strong>Use branches for bigger tasks.</strong> <code>git checkout -b feature/ai-dashboard</code> keeps experiments isolated.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div class="step-content"><strong>Revert bad changes instantly.</strong> <code>git checkout .</code> reverts all uncommitted changes. <code>git revert HEAD</code> undoes the last commit safely.</div>
+        </div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <div class="code-dots"><span></span><span></span><span></span></div>
+          <span class="code-lang">Git Safety Workflow</span>
+        </div>
+        <pre><span class="cmt"># Before any AI task — save your state</span>
+<span class="kw">git</span> add . && git commit -m <span class="str">"checkpoint: before AI task"</span>
+
+<span class="cmt"># After AI makes changes — inspect everything</span>
+<span class="kw">git</span> diff
+<span class="kw">git</span> status
+
+<span class="cmt"># If happy, commit</span>
+<span class="kw">git</span> add . && git commit -m <span class="str">"feat: add cart component via AI"</span>
+
+<span class="cmt"># If not happy — revert ALL changes to last commit</span>
+<span class="kw">git</span> checkout .
+
+<span class="cmt"># Go back further if needed</span>
+<span class="kw">git</span> log --oneline   <span class="cmt"># see history</span>
+<span class="kw">git</span> reset --hard HEAD~1  <span class="cmt"># go back 1 commit</span></pre>
+      </div>
+
+      <a href="https://git-scm.com/doc" class="resource-link pink" target="_blank">↗ Git Official Docs</a>
+      <a href="https://learngitbranching.js.org" class="resource-link green" target="_blank">↗ Learn Git Branching (Interactive)</a>
+    </div>
+  </div>
+
+  <!-- ── SECTION 6 ── -->
+  <div class="section" id="s6">
+    <div class="section-header">
+      <div class="section-num">06 —</div>
+      <div class="section-title-wrap">
+        <h2>Always Review AI-Written Code</h2>
+        <span class="level level-beginner">Beginner</span>
+      </div>
+    </div>
+    <div class="section-body">
+      <p>AI-generated code is <em>almost right, almost always</em>. That "almost" is where bugs live. Treating AI output as production-ready without review is one of the most dangerous habits a developer can form.</p>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><div class="card-icon icon-orange">🔍</div> Check: Logic</div>
+          <p>Does the code actually do what you asked? Read it like you wrote it yourself.</p>
+        </div>
+        <div class="card">
+          <div class="card-title"><div class="card-icon icon-pink">🔐</div> Check: Security</div>
+          <p>Look for unvalidated inputs, exposed secrets, missing auth checks, SQL injection risks.</p>
+        </div>
+        <div class="card">
+          <div class="card-title"><div class="card-icon icon-purple">📦</div> Check: Dependencies</div>
+          <p>AI sometimes imports packages that don't exist or are outdated. Verify every import.</p>
+        </div>
+        <div class="card">
+          <div class="card-title"><div class="card-icon icon-green">⚡</div> Check: Edge Cases</div>
+          <p>What happens with null values, empty arrays, or unexpected user input?</p>
+        </div>
+      </div>
+
+      <div class="warning"><strong>⚠️ Never skip review for:</strong> authentication code, database queries, payment integrations, file system access, or anything that touches user data.</div>
+
+      <div class="tip"><strong>💡 Pro tip:</strong> Ask Claude to review its own code: "Review this code for security vulnerabilities, edge cases, and potential bugs. List any concerns." It often catches things it missed the first time.</div>
+    </div>
+  </div>
+
+  <!-- ── SECTION 7 ── -->
+  <div class="section" id="s7">
+    <div class="section-header">
+      <div class="section-num">07 —</div>
+      <div class="section-title-wrap">
+        <h2>Prompt Engineering 101</h2>
+        <span class="level level-intermediate">Intermediate</span>
+      </div>
+    </div>
+    <div class="section-body">
+      <p>The quality of AI output is directly proportional to the quality of your prompt. Mastering this one skill multiplies the value of every AI tool you use.</p>
+
+      <div class="card">
+        <div class="card-title"><div class="card-icon icon-purple">🎭</div> Give it a Role</div>
+        <p>"Act as a senior TypeScript engineer. Review this function for type safety issues and suggest improvements."</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><div class="card-icon icon-green">📐</div> Specify Format</div>
+        <p>"Return only the code, no explanation. Use TypeScript. Include JSDoc comments for each function."</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><div class="card-icon icon-orange">🔗</div> Provide Examples</div>
+        <p>"Here's an example of how I structure my API routes: [paste example]. Follow the same pattern."</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><div class="card-icon icon-pink">🚫</div> State Constraints</div>
+        <p>"Do not use any external libraries. Keep it under 50 lines. No classes, only functions."</p>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <div class="code-dots"><span></span><span></span><span></span></div>
+          <span class="code-lang">The Perfect Prompt Formula</span>
+        </div>
+        <pre><span class="str">[Role] + [Context] + [Task] + [Format] + [Constraints]</span>
+
+<span class="cmt">Example:</span>
+<span class="str">"You are a senior React developer.
+I'm building a Next.js 14 app with Zustand for state management.
+
+Create a custom hook called useCart() that manages a shopping cart.
+It should support: add item, remove item, update quantity, clear cart.
+
+Return TypeScript code only. Include proper types.
+Do not use useReducer — use Zustand store instead."</span></pre>
+      </div>
+
+      <a href="https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/overview" class="resource-link" target="_blank">↗ Anthropic Prompt Engineering Docs</a>
+      <a href="https://www.promptingguide.ai" class="resource-link green" target="_blank">↗ Prompting Guide (Open Resource)</a>
+    </div>
+  </div>
+
+  <!-- ── SECTION 8 ── -->
+  <div class="section" id="s8">
+    <div class="section-header">
+      <div class="section-num">08 —</div>
+      <div class="section-title-wrap">
+        <h2>Use Iterative Refinement</h2>
+        <span class="level level-intermediate">Intermediate</span>
+      </div>
+    </div>
+    <div class="section-body">
+      <p>Great code is rarely born in one prompt. Treat AI output as a first draft and iterate. Give specific feedback, not vague disappointment.</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-content"><strong>Generate the first version.</strong> Get something working, even if imperfect.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-content"><strong>Test and identify issues.</strong> Run it, note what doesn't work or look right.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-content"><strong>Give specific feedback.</strong> "The modal doesn't close when clicking outside. Fix that." Not: "this doesn't work."</div>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div class="step-content"><strong>Repeat until done.</strong> 3-5 iterations is normal for a complex component.</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><div class="card-icon icon-pink">✗</div> Bad Feedback</div>
+          <p>"This is wrong, fix it"<br>"It doesn't work"<br>"Make it better"</p>
+        </div>
+        <div class="card">
+          <div class="card-title"><div class="card-icon icon-green">✓</div> Good Feedback</div>
+          <p>"The animation is triggering twice. Remove the duplicate useEffect."<br>"Add error handling for the fetch — show a toast on failure."</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SECTION 9 ── -->
+  <div class="section" id="s9">
+    <div class="section-header">
+      <div class="section-num">09 —</div>
+      <div class="section-title-wrap">
+        <h2>Build a Personal AI Workflow</h2>
+        <span class="level level-pro">Professional</span>
+      </div>
+    </div>
+    <div class="section-body">
+      <p>The most productive AI developers have a system — not a habit of just "asking Claude stuff." Here's a workflow template you can adapt:</p>
+
+      <div class="code-block">
+        <div class="code-header">
+          <div class="code-dots"><span></span><span></span><span></span></div>
+          <span class="code-lang">Daily AI Dev Workflow</span>
+        </div>
+        <pre><span class="str">Morning: Plan</span>
+→ Write out today's tasks in plain English
+→ Ask Claude to break them into subtasks + flag risks
+
+<span class="str">During: Build</span>
+→ New task = new Claude Code session
+→ Start with context primer (Section 3)
+→ Commit after each completed subtask
+
+<span class="str">After each task: Review</span>
+→ Read every changed file
+→ Run tests / check in browser
+→ Ask Claude to review for edge cases
+
+<span class="str">End of day: Document</span>
+→ Ask Claude to write a changelog entry
+→ Update CLAUDE.md if stack/conventions changed</pre>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><div class="card-icon icon-purple">📁</div> Recommended Project Structure for AI Dev</div>
+        <p><strong>CLAUDE.md</strong> — project context & rules<br><strong>/skills/</strong> — reusable markdown skill files per domain (api, ui, db, auth)<br><strong>/docs/decisions/</strong> — ADRs (architecture decision records)<br><strong>/.gitignore</strong> — never commit secrets or node_modules</p>
+      </div>
+
+      <div class="tip"><strong>💡 Power User Tip:</strong> Keep a <code>prompts.md</code> file in your project where you save prompts that worked especially well. Reuse and improve them over time. This becomes an invaluable personal library.</div>
+    </div>
+  </div>
+
+  <!-- ── SECTION 10 ── -->
+  <div class="section" id="s10">
+    <div class="section-header">
+      <div class="section-num">10 —</div>
+      <div class="section-title-wrap">
+        <h2>AI Limitations & Red Flags</h2>
+        <span class="level level-pro">Professional</span>
+      </div>
+    </div>
+    <div class="section-body">
+      <p>Knowing what AI <em>can't</em> do reliably is as important as knowing what it can. Here are the red flags every AI developer should watch for:</p>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><div class="card-icon icon-pink">🎭</div> Hallucinated APIs</div>
+          <p>Claude may invent function names, package versions, or API methods that don't exist. Always verify against official docs.</p>
+        </div>
+        <div class="card">
+          <div class="card-title"><div class="card-icon icon-orange">📅</div> Outdated Knowledge</div>
+          <p>AI training has a cutoff date. For cutting-edge frameworks or recent library updates, check official docs or use web search.</p>
+        </div>
+        <div class="card">
+          <div class="card-title"><div class="card-icon icon-purple">🔄</div> Confident but Wrong</div>
+          <p>AI doesn't express uncertainty like humans do. High confidence ≠ correctness. Test everything.</p>
+        </div>
+        <div class="card">
+          <div class="card-title"><div class="card-icon icon-green">📏</div> Context Drift</div>
+          <p>In long chats, AI may slowly diverge from earlier conventions or "forget" constraints you set. Start fresh when this happens.</p>
+        </div>
+      </div>
+
+      <div class="highlight-box" style="margin-top: 2rem;">
+        <h3>⚡ The Golden Rule</h3>
+        <p style="color: rgba(232,232,240,0.82); margin: 0;">AI is your <strong>co-pilot</strong>, not your autopilot. You're still the developer. You understand the business logic, the users, the constraints. AI handles the repetitive, syntactic, boilerplate work — you handle the thinking. That division of labour is where the real productivity comes from.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- QUICK REFERENCE -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-num">++ —</div>
+      <div class="section-title-wrap">
+        <h2>Quick Reference Cheatsheet</h2>
+      </div>
+    </div>
+    <div class="section-body">
+      <div class="code-block">
+        <div class="code-header">
+          <div class="code-dots"><span></span><span></span><span></span></div>
+          <span class="code-lang">The AI Developer's Commandments</span>
+        </div>
+        <pre><span class="kw">1.</span> <span class="str">Write specific, contextual prompts.</span> Vague in = garbage out.
+<span class="kw">2.</span> <span class="str">Break every problem into small tasks.</span> One task per session.
+<span class="kw">3.</span> <span class="str">New task? New chat.</span> Don't let context rot.
+<span class="kw">4.</span> <span class="str">Maintain a CLAUDE.md.</span> Don't repeat yourself.
+<span class="kw">5.</span> <span class="str">Commit before AI touches your code.</span> Always.
+<span class="kw">6.</span> <span class="str">Review every line.</span> AI is fast, not infallible.
+<span class="kw">7.</span> <span class="str">Iterate with specific feedback.</span> "Fix X, which does Y wrong."
+<span class="kw">8.</span> <span class="str">Build skills files.</span> Codify your best patterns.
+<span class="kw">9.</span> <span class="str">Test AI output.</span> It won't do that for you.
+<span class="kw">10.</span> <span class="str">You are the developer.</span> AI is your tool.</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESOURCES -->
+  <div class="toc" style="margin-top: 3rem;">
+    <h3>// Essential Resources</h3>
+    <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem;">
+      <a href="https://docs.anthropic.com/en/docs/claude-code/overview" class="resource-link green" target="_blank">↗ Claude Code Docs</a>
+      <a href="https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/overview" class="resource-link" target="_blank">↗ Prompt Engineering</a>
+      <a href="https://docs.anthropic.com/en/docs/claude-code/memory" class="resource-link green" target="_blank">↗ Claude Memory & CLAUDE.md</a>
+      <a href="https://learngitbranching.js.org" class="resource-link pink" target="_blank">↗ Learn Git Branching</a>
+      <a href="https://www.promptingguide.ai" class="resource-link" target="_blank">↗ Prompting Guide</a>
+      <a href="https://git-scm.com/doc" class="resource-link pink" target="_blank">↗ Git Official Docs</a>
+      <a href="https://claude.ai" class="resource-link green" target="_blank">↗ Claude.ai</a>
+      <a href="https://docs.anthropic.com" class="resource-link" target="_blank">↗ Anthropic Docs</a>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="logo">AI Dev Playbook</div>
+    <p>Built for developers who want to code smarter, not just faster.</p>
+    <p style="margin-top: 0.5rem; font-size: 0.75rem; opacity: 0.5;">Always verify AI output. Ship responsibly. Keep learning.</p>
+  </footer>
+
+</div>
+</body>
+</html>
